@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Literatura Barroca - Quiz</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f4ef; color: #1a1a1a; padding: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+.container { max-width: 720px; margin: 0 auto; background: #ffffff; border-radius: 12px; padding: 20px; }
+.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; gap: 12px; }
+.header h1 { font-size: 20px; font-weight: 600; margin: 0; color: #7a3b8f; }
+.header-meta { font-size: 13px; color: #666; margin: 4px 0 0; }
+.score-box { text-align: right; flex-shrink: 0; }
+.score-box p { margin: 0; }
+.score-label { font-size: 12px; color: #666; }
+.score-value { font-size: 18px; font-weight: 600; }
+.progress { height: 6px; background: #efece5; border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+.progress-bar { height: 100%; background: #7a3b8f; width: 4%; transition: width 0.3s ease; }
+.question-card { background: #ffffff; border: 1px solid #e8e6df; border-radius: 12px; padding: 18px; }
+.question-type { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.6px; margin: 0 0 8px; }
+.question-text { font-size: 16px; font-weight: 600; margin: 0 0 16px; line-height: 1.4; }
+.options { display: flex; flex-direction: column; gap: 8px; }
+button { font-family: inherit; font-size: 15px; padding: 14px; background: #ffffff; border: 1px solid #d6d3c9; border-radius: 8px; cursor: pointer; text-align: left; color: #1a1a1a; line-height: 1.4; width: 100%; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+button:active:not(:disabled) { background: #efece5; }
+button:disabled { cursor: default; }
+.action-btn { text-align: center; margin-top: 12px; font-weight: 600; background: #7a3b8f; color: #ffffff; border-color: #7a3b8f; }
+.action-btn:active:not(:disabled) { background: #5a2670; }
+input[type="text"] { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #d6d3c9; border-radius: 8px; font-family: inherit; outline: none; -webkit-appearance: none; appearance: none; }
+input[type="text"]:focus { border-color: #7a3b8f; }
+.feedback { margin-top: 16px; padding: 14px; border-radius: 8px; }
+.feedback.correct { background: #e1f5ee; }
+.feedback.incorrect { background: #fceaea; }
+.feedback-label { font-weight: 600; margin: 0 0 6px; font-size: 14px; }
+.correct .feedback-label { color: #0f6e56; }
+.incorrect .feedback-label { color: #a32d2d; }
+.feedback-correct-ans { margin: 0 0 6px; font-size: 13px; }
+.feedback-explain { margin: 0; font-size: 13px; color: #555; line-height: 1.55; }
+.opt-correct { background: #e1f5ee !important; border-color: #5dcaa5 !important; color: #0f6e56 !important; }
+.opt-incorrect { background: #fceaea !important; border-color: #f09595 !important; color: #a32d2d !important; }
+.opt-faded { opacity: 0.5; }
+.input-correct { background: #e1f5ee !important; border-color: #5dcaa5 !important; color: #0f6e56 !important; }
+.input-incorrect { background: #fceaea !important; border-color: #f09595 !important; color: #a32d2d !important; }
+.end-screen { text-align: center; padding: 30px 0; }
+.end-screen h2 { font-size: 22px; font-weight: 600; margin: 0 0 8px; }
+.end-screen .final-score { font-size: 17px; color: #555; margin: 0 0 12px; }
+.end-screen .final-message { font-size: 14px; color: #666; margin: 0 0 24px; }
+.restart-btn { width: auto; display: inline-block; padding: 12px 24px; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="quiz-header" class="header">
+    <div><h1>Literatura Barroca</h1><p class="header-meta">Pregunta <span id="current-q">1</span> / 25</p></div>
+    <div class="score-box"><p class="score-label">Puntuación</p><p class="score-value"><span id="score">0</span> / 25</p></div>
+  </div>
+  <div id="progress-container" class="progress"><div id="progress-bar" class="progress-bar"></div></div>
+  <div id="quiz-body"></div>
+  <div id="quiz-end" class="end-screen hidden">
+    <h2>¡Terminado! 🎉</h2>
+    <p class="final-score">Tu puntuación: <strong id="final-score"></strong> / 25</p>
+    <p id="final-message" class="final-message"></p>
+    <button id="restart-btn" class="action-btn restart-btn">Volver a empezar</button>
+  </div>
+</div>
+
+<script>
+var questions = [
+  {type:'mc', q:'¿En qué siglo se desarrolla el Barroco?', options:['Siglo XV','Siglo XVI','Siglo XVII','Siglo XVIII'], correct:2, explain:'El Barroco se desarrolla en el siglo XVII, tras el Renacimiento.'},
+  {type:'mc', q:'¿Qué tres tipos de crisis sufre España en el Barroco?', options:['Económica, militar y cultural','Económica, política y demográfica','Política, religiosa y social','Demográfica, agrícola y militar'], correct:1, explain:'Una mala administración llevó al país a la decadencia con una triple crisis: económica, política y demográfica.'},
+  {type:'short', q:'¿Qué es un hidalgo?', answer:'Gente que no trabaja por tener otros ingresos', keywords:['no trabaj','otros ingresos','no necesita','renta'], explain:'Un hidalgo es gente que no trabaja por tener otros ingresos. En el Barroco, los burgueses compraban títulos nobiliarios para ser hidalgos.'},
+  {type:'mc', q:'¿Qué busca el Barroco frente al Renacimiento?', options:['El equilibrio y la armonía','El desequilibrio y la distorsión','La sencillez y la claridad','El optimismo y la luz'], correct:1, explain:'Frente al equilibrio del Renacimiento, el Barroco busca el desequilibrio y la distorsión.'},
+  {type:'mc', q:'¿Cuál NO es un tema típico del Barroco?', options:['La fugacidad de la vida (tempus fugit)','La muerte','La vida como un sueño','El descubrimiento de América'], correct:3, explain:'Los temas barrocos son: la fugacidad de la vida (tempus fugit), la muerte, la vida como un sueño/mentira y la crítica social. El descubrimiento de América es un tema renacentista.'},
+  {type:'short', q:'¿Quién es el autor principal del conceptismo?', answer:'Quevedo', keywords:['quevedo'], explain:'Quevedo es el autor principal del conceptismo: ingenio y crítica, menos palabras con más significado.'},
+  {type:'short', q:'¿Quién es el autor principal del culteranismo?', answer:'Góngora', keywords:['góngora','gongora'], explain:'Góngora es el autor principal del culteranismo: belleza y dificultad.'},
+  {type:'mc', q:'¿Cuál fue el género más popular del Barroco?', options:['La lírica','La prosa','El teatro','El ensayo'], correct:2, explain:'El teatro fue el género más popular del Barroco. Mezcla de tragedia y comedia.'},
+  {type:'mc', q:'¿Quién es el autor de "La vida es sueño"?', options:['Lope de Vega','Calderón de la Barca','Cervantes','Quevedo'], correct:1, explain:'"La vida es sueño" es de Calderón de la Barca, uno de los grandes autores del teatro barroco.'},
+  {type:'mc', q:'¿Dónde y cuándo nació Cervantes?', options:['En 1547 en Alcalá de Henares','En 1547 en Madrid','En 1605 en Alcalá de Henares','En 1500 en Sevilla'], correct:0, explain:'Miguel de Cervantes nació en 1547 en Alcalá de Henares.'},
+  {type:'short', q:'¿En qué batalla participó Cervantes y le dejó el brazo izquierdo manco?', answer:'Lepanto', keywords:['lepanto'], explain:'Cervantes participó en la batalla de Lepanto, donde terminó con heridas en el pecho y el brazo izquierdo manco.'},
+  {type:'short', q:'¿Desde dónde empezó a escribir Cervantes El Quijote?', answer:'Desde la cárcel', keywords:['cárcel','carcel','prisión','prision'], explain:'Cervantes empezó a escribir "El Quijote" desde la cárcel.'},
+  {type:'mc', q:'¿En qué años se publicaron las dos partes del Quijote?', options:['1547 y 1605','1605 y 1615','1600 y 1610','1615 y 1625'], correct:1, explain:'La primera parte se publicó en 1605 y la segunda en 1615.'},
+  {type:'mc', q:'¿Qué salidas narra la primera parte del Quijote?', options:['Solo la primera salida','La primera y segunda salidas','Solo la tercera salida','Las tres salidas'], correct:1, explain:'La primera parte (1605) narra las dos primeras salidas. La segunda parte (1615) narra la tercera salida.'},
+  {type:'mc', q:'En la primera salida, ¿con quién parte Don Quijote?', options:['Con Sancho Panza','Con el cura y el barbero','Solo','Con Sansón Carrasco'], correct:2, explain:'En la primera salida parte solo. Contrata a Sancho Panza como escudero en la segunda salida.'},
+  {type:'short', q:'¿Quién, vecino de Don Quijote, se hace pasar por caballero andante y lo derrota en la tercera salida?', answer:'Sansón Carrasco', keywords:['sansón carrasco','sanson carrasco','carrasco'], explain:'Sansón Carrasco, vecino suyo, se hace pasar por caballero andante, lo derrota en duelo y le obliga a volver al pueblo, donde muere al poco tiempo.'},
+  {type:'mc', q:'¿En qué regiones transcurre gran parte de la tercera salida?', options:['Andalucía y Extremadura','La Mancha y Sierra Morena','Aragón y Cataluña','Castilla y León'], correct:2, explain:'En la tercera salida, Don Quijote y Sancho emprenden nuevas aventuras en Aragón y Cataluña.'},
+  {type:'short', q:'¿Quién es el supuesto historiador árabe que escribe la historia de Don Quijote?', answer:'Cide Hamete Benengeli', keywords:['cide hamete','benengeli','hamete'], explain:'Cervantes inventa al historiador árabe Cide Hamete Benengeli como autor del manuscrito en árabe.'},
+  {type:'mc', q:'¿Quién traduce el manuscrito del historiador árabe al castellano?', options:['Cervantes','Un morisco','Sancho Panza','El cura del pueblo'], correct:1, explain:'Cervantes encuentra el manuscrito y se lo hace traducir al castellano a un morisco.'},
+  {type:'mc', q:'¿Cómo es Don Quijote según la novela?', options:['Un campesino ignorante','Un hidalgo culto y bueno que finge estar loco','Un noble rico','Un caballero andante real'], correct:1, explain:'Don Quijote es un hidalgo culto y bueno. Finge estar loco porque quiere huir de su vida aburrida y vivir aventuras.'},
+  {type:'mc', q:'¿Cómo evoluciona Sancho a lo largo de la novela?', options:['De idealista a materialista','De materialista a idealista','No cambia','De pobre a rico'], correct:1, explain:'Sancho va cambiando: de ser un materialista pasa a ser un idealista como su amo.'},
+  {type:'mc', q:'¿Qué es el Quijote apócrifo?', options:['La primera versión que escribió Cervantes','Un Quijote falso firmado por Alonso Fernández de Avellaneda','Una traducción al árabe','La segunda parte del Quijote'], correct:1, explain:'El Quijote apócrifo es un Quijote falso firmado por un tal Alonso Fernández de Avellaneda. Disgustó mucho a Cervantes.'},
+  {type:'short', q:'¿Quién escribió el discurso "El arte nuevo de hacer comedias en este tiempo" (1609)?', answer:'Lope de Vega', keywords:['lope de vega','lope'], explain:'Lope de Vega (1562-1635) escribió este discurso en 1609, donde estableció las normas de la nueva comedia.'},
+  {type:'mc', q:'¿Cuál NO es una característica de la nueva comedia de Lope?', options:['Mezcla de comedia y tragedia','En verso','Cinco actos','Ruptura de las tres unidades'], correct:2, explain:'La nueva comedia de Lope tiene TRES actos, no cinco. También: objetivo de entretener, mezcla de comedia y tragedia, en verso y ruptura de las tres unidades (tiempo, espacio, acción).'},
+  {type:'mc', q:'En la estructura de la comedia nacional, ¿qué es la "loa"?', options:['El baile final','La presentación breve al principio','Una pieza cómica entre actos','El tercer acto'], correct:1, explain:'La loa es la presentación breve al principio de la comedia. La estructura es: Loa, primer acto, entremés, segundo acto, jácara, tercer acto y mojiganga (baile final).'}
+];
+
+var currentQ = 0, score = 0, answered = false;
+function $(id) { return document.getElementById(id); }
+
+function renderQuestion() {
+  var q = questions[currentQ];
+  $('current-q').textContent = currentQ + 1;
+  $('progress-bar').style.width = ((currentQ + 1) / 25 * 100) + '%';
+  answered = false;
+  var card = document.createElement('div');
+  card.className = 'question-card';
+  var typeP = document.createElement('p');
+  typeP.className = 'question-type';
+  typeP.textContent = q.type === 'mc' ? 'Opción múltiple' : 'Respuesta corta';
+  card.appendChild(typeP);
+  var questP = document.createElement('p');
+  questP.className = 'question-text';
+  questP.textContent = q.q;
+  card.appendChild(questP);
+  if (q.type === 'mc') {
+    var optsDiv = document.createElement('div');
+    optsDiv.className = 'options';
+    for (var i = 0; i < q.options.length; i++) {
+      (function(idx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'opt-' + idx;
+        btn.textContent = q.options[idx];
+        btn.addEventListener('click', function() { answerMC(idx); });
+        optsDiv.appendChild(btn);
+      })(i);
+    }
+    card.appendChild(optsDiv);
+  } else {
+    var input = document.createElement('input');
+    input.type = 'text'; input.id = 'short-input';
+    input.placeholder = 'Escribe tu respuesta...';
+    input.autocomplete = 'off'; input.autocapitalize = 'off'; input.autocorrect = 'off';
+    input.addEventListener('keydown', function(e) { if (e.key === 'Enter') answerShort(); });
+    card.appendChild(input);
+    var sendBtn = document.createElement('button');
+    sendBtn.type = 'button'; sendBtn.className = 'action-btn'; sendBtn.textContent = 'Enviar';
+    sendBtn.addEventListener('click', answerShort);
+    card.appendChild(sendBtn);
+  }
+  var fb = document.createElement('div');
+  fb.id = 'feedback'; fb.className = 'hidden';
+  card.appendChild(fb);
+  var body = $('quiz-body');
+  body.innerHTML = ''; body.appendChild(card);
+}
+
+function answerMC(idx) {
+  if (answered) return;
+  answered = true;
+  var q = questions[currentQ];
+  var correct = idx === q.correct;
+  if (correct) score++;
+  $('score').textContent = score;
+  for (var i = 0; i < q.options.length; i++) {
+    var btn = $('opt-' + i);
+    btn.disabled = true;
+    if (i === q.correct) btn.className = 'opt-correct';
+    else if (i === idx && !correct) btn.className = 'opt-incorrect';
+    else btn.className = 'opt-faded';
+  }
+  showFeedback(correct, q.explain);
+}
+
+function answerShort() {
+  if (answered) return;
+  var input = $('short-input');
+  var userAns = input.value.trim().toLowerCase();
+  if (!userAns) return;
+  answered = true;
+  var q = questions[currentQ];
+  var correct = false;
+  for (var i = 0; i < q.keywords.length; i++) {
+    if (userAns.indexOf(q.keywords[i].toLowerCase()) !== -1) { correct = true; break; }
+  }
+  if (correct) score++;
+  $('score').textContent = score;
+  input.disabled = true;
+  input.className = correct ? 'input-correct' : 'input-incorrect';
+  showFeedback(correct, q.explain, q.answer);
+}
+
+function showFeedback(correct, explain, correctAns) {
+  var fb = $('feedback');
+  fb.className = 'feedback ' + (correct ? 'correct' : 'incorrect');
+  var labelP = document.createElement('p');
+  labelP.className = 'feedback-label';
+  labelP.textContent = correct ? '✓ ¡Correcto!' : '✗ Incorrecto';
+  fb.appendChild(labelP);
+  if (!correct && correctAns) {
+    var ansP = document.createElement('p');
+    ansP.className = 'feedback-correct-ans';
+    var strong = document.createElement('strong');
+    strong.textContent = 'Respuesta correcta: ';
+    ansP.appendChild(strong);
+    ansP.appendChild(document.createTextNode(correctAns));
+    fb.appendChild(ansP);
+  }
+  var explainP = document.createElement('p');
+  explainP.className = 'feedback-explain';
+  explainP.textContent = explain;
+  fb.appendChild(explainP);
+  var nextBtn = document.createElement('button');
+  nextBtn.type = 'button'; nextBtn.className = 'action-btn';
+  nextBtn.textContent = currentQ === 24 ? 'Ver resultados' : 'Siguiente';
+  nextBtn.addEventListener('click', nextQuestion);
+  fb.parentNode.appendChild(nextBtn);
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= 25) {
+    $('quiz-body').className = 'hidden';
+    $('quiz-header').className = 'header hidden';
+    $('progress-container').className = 'progress hidden';
+    $('quiz-end').className = 'end-screen';
+    $('final-score').textContent = score;
+    var msg = '';
+    if (score >= 22) msg = '¡Excelente! Dominas el tema.';
+    else if (score >= 17) msg = '¡Muy bien! Repasa algunos conceptos y será perfecto.';
+    else if (score >= 12) msg = 'No está mal, pero conviene repasar los apuntes.';
+    else msg = '¡Ánimo! Repasa los apuntes e inténtalo de nuevo.';
+    $('final-message').textContent = msg;
+    window.scrollTo(0, 0);
+    return;
+  }
+  renderQuestion();
+  window.scrollTo(0, 0);
+}
+
+function restartQuiz() {
+  currentQ = 0; score = 0;
+  $('score').textContent = 0;
+  $('quiz-body').className = '';
+  $('quiz-header').className = 'header';
+  $('progress-container').className = 'progress';
+  $('quiz-end').className = 'end-screen hidden';
+  renderQuestion();
+}
+
+document.getElementById('restart-btn').addEventListener('click', restartQuiz);
+renderQuestion();
+</script>
+</body>
+</html>

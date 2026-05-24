@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Literatura Barroca - Flashcards</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: linear-gradient(160deg, #f5f4ef 0%, #e8e6df 100%);
+  color: #1a1a1a;
+  padding: 12px;
+  line-height: 1.5;
+  min-height: 100vh;
+  -webkit-text-size-adjust: 100%;
+}
+.container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 18px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+.home-header { text-align: center; margin-bottom: 20px; }
+.home-icon { font-size: 56px; margin-bottom: 4px; }
+.home-title { font-size: 22px; font-weight: 700; color: #7a3b8f; margin: 0 0 4px; }
+.home-subtitle { font-size: 14px; color: #666; margin: 0 0 8px; }
+.section-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: #888; font-weight: 600; margin: 18px 0 8px; }
+.toggle-row { display: flex; gap: 8px; background: #f5f4ef; padding: 4px; border-radius: 10px; margin-bottom: 12px; }
+.toggle-btn { flex: 1; padding: 10px; font-family: inherit; font-size: 14px; font-weight: 600; background: transparent; border: none; border-radius: 8px; cursor: pointer; color: #666; -webkit-appearance: none; }
+.toggle-btn.active { background: #ffffff; color: #7a3b8f; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.cat-list { display: flex; flex-direction: column; gap: 8px; }
+.cat-btn { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #ffffff; border: 1px solid #e8e6df; border-radius: 12px; cursor: pointer; font-family: inherit; text-align: left; width: 100%; -webkit-appearance: none; }
+.cat-btn:active { background: #f5f4ef; }
+.cat-icon { font-size: 24px; flex-shrink: 0; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: #f5f4ef; border-radius: 10px; }
+.cat-btn.all .cat-icon { background: #e8d5f1; }
+.cat-info { flex: 1; min-width: 0; }
+.cat-name { font-size: 16px; font-weight: 600; margin: 0 0 2px; color: #1a1a1a; }
+.cat-count { font-size: 13px; color: #666; margin: 0; }
+.cat-arrow { color: #b4b2a9; font-size: 20px; }
+.study-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.back-btn { font-family: inherit; font-size: 14px; background: none; border: none; color: #7a3b8f; font-weight: 600; cursor: pointer; padding: 6px 10px; margin-left: -10px; -webkit-appearance: none; }
+.card-counter { font-size: 13px; color: #666; }
+.stats-row { font-size: 13px; font-weight: 600; }
+.stat-known { color: #0f6e56; }
+.stat-unknown { color: #a32d2d; }
+.progress { height: 6px; background: #efece5; border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, #7a3b8f, #b86bd1); width: 0%; transition: width 0.4s ease; }
+.card-wrapper { perspective: 1200px; margin-bottom: 16px; }
+.flashcard { position: relative; width: 100%; min-height: 280px; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+.flashcard.flipped { transform: rotateY(180deg); -webkit-transform: rotateY(180deg); }
+.card-face { position: absolute; width: 100%; height: 100%; min-height: 280px; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 14px; padding: 28px 22px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.card-front { background: linear-gradient(135deg, #ffffff 0%, #fafaf7 100%); border: 2px solid #e8d5f1; color: #1a1a1a; }
+.card-back { background: linear-gradient(135deg, #7a3b8f 0%, #b86bd1 100%); color: #ffffff; transform: rotateY(180deg); -webkit-transform: rotateY(180deg); }
+.card-cat-tag { position: absolute; top: 14px; left: 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; padding: 4px 10px; border-radius: 6px; background: rgba(184, 107, 209, 0.15); color: #7a3b8f; }
+.card-back .card-cat-tag { background: rgba(255,255,255,0.2); color: #ffffff; }
+.card-side-label { position: absolute; top: 14px; right: 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: #888; }
+.card-back .card-side-label { color: rgba(255,255,255,0.7); }
+.card-q { font-size: 18px; font-weight: 600; line-height: 1.4; margin: 0 0 18px; }
+.card-a { font-size: 15px; line-height: 1.55; margin: 0; font-weight: 400; }
+.tap-hint { position: absolute; bottom: 14px; left: 0; right: 0; font-size: 12px; color: #999; font-weight: 500; }
+.card-back .tap-hint { color: rgba(255,255,255,0.7); }
+.rating-buttons { display: flex; gap: 10px; margin-bottom: 8px; }
+.rate-btn { flex: 1; padding: 16px; font-family: inherit; font-size: 15px; font-weight: 600; border: 2px solid; border-radius: 12px; cursor: pointer; -webkit-appearance: none; transition: transform 0.1s; }
+.rate-btn:active { transform: scale(0.97); }
+.rate-no { background: #fceaea; border-color: #f09595; color: #a32d2d; }
+.rate-yes { background: #e1f5ee; border-color: #5dcaa5; color: #0f6e56; }
+.flip-btn { width: 100%; padding: 14px; background: #7a3b8f; color: #ffffff; border: none; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; -webkit-appearance: none; }
+.flip-btn:active { background: #5a2670; }
+.end-icon { font-size: 64px; margin-bottom: 8px; }
+.end-title { font-size: 24px; font-weight: 700; margin: 0 0 8px; color: #7a3b8f; }
+.end-stats { display: flex; gap: 12px; margin: 16px 0 24px; }
+.end-stat { flex: 1; padding: 14px; border-radius: 12px; text-align: center; }
+.end-stat.known { background: #e1f5ee; color: #0f6e56; }
+.end-stat.unknown { background: #fceaea; color: #a32d2d; }
+.end-stat-num { font-size: 28px; font-weight: 700; display: block; }
+.end-stat-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.end-actions { display: flex; flex-direction: column; gap: 8px; }
+.end-btn { padding: 14px; font-family: inherit; font-size: 15px; font-weight: 600; border-radius: 12px; cursor: pointer; -webkit-appearance: none; border: 1px solid; }
+.end-btn.primary { background: #7a3b8f; color: #ffffff; border-color: #7a3b8f; }
+.end-btn.primary:active { background: #5a2670; }
+.end-btn.secondary { background: #ffffff; color: #7a3b8f; border-color: #7a3b8f; }
+.end-btn.secondary:active { background: #f5f4ef; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container"><div id="app"></div></div>
+
+<script>
+var categories = {
+  barroco: { name: 'Contexto del Barroco', icon: '🏛️' },
+  caracteristicas: { name: 'Características y temas', icon: '🎭' },
+  generos: { name: 'Géneros literarios', icon: '📚' },
+  cervantes: { name: 'Cervantes (vida y obra)', icon: '✍️' },
+  quijote: { name: 'El Quijote', icon: '🛡️' },
+  personajes: { name: 'Personajes', icon: '👥' },
+  tecnicas: { name: 'Técnicas narrativas', icon: '🔍' },
+  teatro: { name: 'Teatro barroco', icon: '🎬' }
+};
+
+var cards = [
+  // === BARROCO - CONTEXTO ===
+  {cat:'barroco', q:'¿En qué siglo se desarrolla el Barroco?', a:'En el siglo XVII.'},
+  {cat:'barroco', q:'¿Qué tres tipos de crisis sufre España en el Barroco?', a:'Crisis económica, política y demográfica. Una mala administración llevó al país a la decadencia.'},
+  {cat:'barroco', q:'¿Qué consecuencias tuvo la crisis económica?', a:'Cayó el comercio, hubo malas cosechas, la corona quedó endeudada y subieron los impuestos. El imperio español llega a su fin.'},
+  {cat:'barroco', q:'¿Qué fue el auge de la nobleza en el Barroco?', a:'Los burgueses quisieron hacerse hueco en la nobleza y compraron títulos nobiliarios. Se buscaba ser hidalgo.'},
+  {cat:'barroco', q:'¿Qué es un hidalgo?', a:'Gente que no trabaja por tener otros ingresos.'},
+  {cat:'barroco', q:'¿Qué fue la Contrarreforma?', a:'Frente al antropocentrismo renacentista, la iglesia se alía con los nobles. Surge una religiosidad conservadora e intolerante.'},
+
+  // === CARACTERÍSTICAS DEL BARROCO ===
+  {cat:'caracteristicas', q:'¿Qué busca el Barroco frente al Renacimiento?', a:'Frente al equilibrio del Renacimiento, el Barroco busca el desequilibrio y la distorsión.'},
+  {cat:'caracteristicas', q:'¿En qué consiste el realismo barroco?', a:'Reproducen la realidad, la analizan y la critican. A veces mezclan esa realidad con situaciones confusas.'},
+  {cat:'caracteristicas', q:'¿En qué consiste el pesimismo barroco?', a:'Desconfían de la realidad y del ser humano porque creen que es una mentira, algo pasajero e inútil.'},
+  {cat:'caracteristicas', q:'¿Qué son los contrastes y la exageración?', a:'Mezcla de elementos contrapuestos: lo bello/horroroso, lo cómico/trágico, lo claro/oscuro. Además, se tiende a exagerar.'},
+  {cat:'caracteristicas', q:'¿Qué elementos literarios definen el Barroco?', a:'Exceso de figuras retóricas, grandes ideas y metáforas, y exagerar hasta distorsionar.'},
+  {cat:'caracteristicas', q:'¿Qué temas se intensifican en el Barroco?', a:'La fugacidad de la vida (tempus fugit), la muerte, la vida como un sueño o mentira, y la crítica social.'},
+  {cat:'caracteristicas', q:'¿Qué temas siguen presentes (heredados) en el Barroco?', a:'El amor (con características contradictorias: placer/dolor, confianza/celos) y la mitología.'},
+
+  // === GÉNEROS LITERARIOS ===
+  {cat:'generos', q:'¿Cómo es la lírica barroca?', a:'Intensa y concentrada. Tiene dos corrientes: el conceptismo y el culteranismo.'},
+  {cat:'generos', q:'¿Qué es el conceptismo y quién es su autor principal?', a:'Ingenio y crítica: menos palabras con más significado. Su autor principal es Quevedo.'},
+  {cat:'generos', q:'¿Qué es el culteranismo y quién es su autor principal?', a:'Belleza y dificultad. Su autor principal es Góngora.'},
+  {cat:'generos', q:'¿Cuál era el género más popular del Barroco?', a:'El teatro. Mezcla de tragedia y comedia.'},
+  {cat:'generos', q:'¿Quiénes son los dos grandes autores teatrales del Barroco?', a:'Lope de Vega (revolucionó el teatro) y Calderón de la Barca (autor de "La vida es sueño").'},
+  {cat:'generos', q:'¿Cómo es la prosa barroca?', a:'Crítica y realista. Destacan la novela picaresca ("El buscón" de Quevedo) y "El Quijote" (Barroco por fechas, pero renacentista de mentalidad).'},
+
+  // === CERVANTES ===
+  {cat:'cervantes', q:'¿Dónde y cuándo nació Miguel de Cervantes?', a:'Nació en 1547 en Alcalá de Henares.'},
+  {cat:'cervantes', q:'¿En qué batalla participó Cervantes y qué le ocurrió?', a:'Participó en la batalla de Lepanto. Terminó con heridas en el pecho y el brazo izquierdo manco.'},
+  {cat:'cervantes', q:'¿Por qué estuvo Cervantes en prisión la primera vez?', a:'Por embargarle trigo a unos canónigos.'},
+  {cat:'cervantes', q:'¿Por qué estuvo Cervantes en prisión la segunda vez?', a:'Por un malentendido con su banco.'},
+  {cat:'cervantes', q:'¿Qué obra empezó a escribir Cervantes desde la cárcel?', a:'"El Quijote".'},
+  {cat:'cervantes', q:'Cita tres obras en prosa de Cervantes', a:'"La Galatea", "El Quijote", "Novelas ejemplares" y "Los trabajos de Persiles y Sigismunda".'},
+  {cat:'cervantes', q:'Cita dos obras teatrales de Cervantes', a:'"Los tratos de Argel", "La destrucción de Numancia", "Ocho comedias y entremeses", "La batalla naval".'},
+  {cat:'cervantes', q:'¿Qué es el Quijote apócrifo?', a:'Es un Quijote falso firmado por un tal Alonso Fernández de Avellaneda. Disgustó mucho a Cervantes. Fernández lo escribió para aprovecharse de la fama del libro original.'},
+
+  // === EL QUIJOTE ===
+  {cat:'quijote', q:'¿Por qué El Quijote es tan importante en la literatura universal?', a:'Porque con esta obra Cervantes inventó un género nuevo, la novela moderna, y también por la riqueza y complejidad de su contenido.'},
+  {cat:'quijote', q:'¿De cuántas partes consta El Quijote y cuándo se publicaron?', a:'De dos partes: la primera en 1605 (narra las dos primeras salidas) y la segunda en 1615 (narra la tercera salida).'},
+  {cat:'quijote', q:'¿Qué pretendía escribir Cervantes en un principio?', a:'Una novela ejemplar (que se correspondería con la primera salida). Pero pronto vio sus enormes posibilidades y continuó la novela con la segunda salida.'},
+  {cat:'quijote', q:'¿Cómo comienza la novela?', a:'Con la presentación de Don Quijote, un hidalgo de un pueblo de la Mancha que enloquece con la lectura de los libros de caballerías y decide hacerse caballero y recorrer el mundo para impartir justicia.'},
+  {cat:'quijote', q:'¿Qué ocurre en la PRIMERA SALIDA?', a:'Parte solo, va a una venta donde lo nombran caballero andante, ayuda a un muchacho, se pelea con unos mercaderes y lo dejan malherido. Un vecino suyo lo lleva de regreso al pueblo.'},
+  {cat:'quijote', q:'¿Qué ocurre en la SEGUNDA SALIDA?', a:'Contrata a Sancho Panza como escudero y dejan el pueblo. Tienen muchas aventuras en La Mancha y Sierra Morena. Al final, el cura y el barbero del pueblo logran llevarlo a casa con engaños.'},
+  {cat:'quijote', q:'¿Qué ocurre en la TERCERA SALIDA?', a:'Sale con Sancho y emprende nuevas aventuras en Aragón y Cataluña. Gran parte ocurre en el palacio de unos duques aragoneses. Sansón Carrasco, vecino suyo, se hace pasar por caballero andante, lo derrota en duelo y le obliga a volver al pueblo, donde muere al poco tiempo.'},
+  {cat:'quijote', q:'¿Qué estructura imita El Quijote?', a:'Imita la estructura de los libros de caballerías: el personaje principal va viviendo aventuras a medida que recorre caminos, montes y pueblos.'},
+  {cat:'quijote', q:'¿En qué se diferencian la primera y la segunda parte en cuanto a las narraciones secundarias?', a:'En la primera parte las aventuras se interrumpen con narraciones secundarias de otros personajes. En la segunda parte hay menos y están mejor integradas en el relato principal.'},
+  {cat:'quijote', q:'¿Qué géneros narrativos de la época aparecen en las narraciones secundarias?', a:'Bizantino, picaresco, pastoril y morisco.'},
+  {cat:'quijote', q:'¿Qué es la estructura circular del Quijote?', a:'Los hechos importantes de la primera parte se repiten en la segunda, pero cambian los protagonistas: en la primera Don Quijote es el activo y Sancho el prudente; en la segunda ocurre lo contrario.'},
+  {cat:'quijote', q:'¿Cuántos capítulos tiene cada parte del Quijote?', a:'La primera parte tiene 52 capítulos (I-LII) y la segunda parte tiene 74 capítulos (I-LXXIV).'},
+  {cat:'quijote', q:'¿Cómo se titulan las dos partes del Quijote?', a:'Primera parte: "El ingenioso hidalgo don Quijote de la Mancha". Segunda parte: "El ingenioso caballero don Quijote de la Mancha".'},
+  {cat:'quijote', q:'¿A qué se dedica el prólogo de la segunda parte?', a:'Es un prólogo más personal dirigido a refutar la versión de Avellaneda (el Quijote apócrifo).'},
+  {cat:'quijote', q:'¿Quién transforma la realidad en cada parte del Quijote?', a:'En la primera parte, Don Quijote transforma la realidad. En la segunda parte, son los demás personajes los que la transforman.'},
+  {cat:'quijote', q:'¿Cómo busca aventuras Don Quijote en cada parte?', a:'En la primera parte va sin rumbo fijo y busca aventuras. En la segunda parte va a lugares concretos y le ofrecen aventuras.'},
+
+  // === PERSONAJES ===
+  {cat:'personajes', q:'¿Cómo es Don Quijote?', a:'Es un hidalgo culto y bueno. Se dice que está loco, no distingue la realidad y dice disparates al hablar de libros de caballerías, pero razona bien sobre cualquier otro tema y da opiniones inteligentes.'},
+  {cat:'personajes', q:'¿Por qué finge Don Quijote estar loco?', a:'Porque quiere huir de su vida aburrida y vivir aventuras. Juega a ser caballero andante, transforma la realidad para ajustarla a lo que ha leído y echa la culpa de sus fracasos a los magos encantadores.'},
+  {cat:'personajes', q:'¿Cómo evoluciona Don Quijote a lo largo de la novela?', a:'En la primera parte es activo y en la segunda parte es pasivo: las aventuras se las crean otros y él ya no transforma la realidad.'},
+  {cat:'personajes', q:'¿Cómo es Sancho Panza?', a:'Es un campesino pobre e ignorante. Se pone al servicio de Don Quijote porque también quiere huir de una vida aburrida. Es ocurrente y práctico, con gran sabiduría popular. Se convierte en el mejor amigo de Don Quijote.'},
+  {cat:'personajes', q:'¿Cómo evoluciona Sancho a lo largo de la novela?', a:'Va cambiando: de ser un materialista pasa a ser un idealista como su amo.'},
+  {cat:'personajes', q:'¿Cómo es físicamente un caballero andante frente a Don Quijote?', a:'El caballero andante es joven, fuerte y de la alta nobleza. Don Quijote es adulto, flacucho y simple hidalgo.'},
+  {cat:'personajes', q:'¿Cómo son los nombres de un caballero andante y de Don Quijote?', a:'El caballero andante tiene un nombre sonoro y relacionado con el agua. Don Quijote tiene un nombre rudo.'},
+  {cat:'personajes', q:'¿De quién está enamorado un caballero andante frente a Don Quijote?', a:'El caballero andante está enamorado de una dama de alta nobleza. Don Quijote está enamorado de una campesina (Dulcinea).'},
+  {cat:'personajes', q:'¿Qué tipo de hazañas realizan ambos personajes?', a:'El caballero andante realiza hazañas históricas. Don Quijote realiza hazañas pésimas.'},
+  {cat:'personajes', q:'¿Cómo transforma Don Quijote las ventas y a las mozas del campo?', a:'Las ventas las convierte en castillos. A las hijas del ventero las ve como hijas del señor del castillo.'},
+  {cat:'personajes', q:'¿En qué transforma Don Quijote una camisa de tejido basto y unas pulseras de vidrio?', a:'La camisa basta la transforma en una camisa de tejido de seda. Las pulseras de vidrio las ve como perlas orientales preciosas.'},
+
+  // === TÉCNICAS NARRATIVAS ===
+  {cat:'tecnicas', q:'¿Qué es el perspectivismo en El Quijote?', a:'Cervantes inventa varios personajes para narrar su historia y, de esta manera, introducir más de un punto de vista. Con ello logra una gran verosimilitud.'},
+  {cat:'tecnicas', q:'¿Quién es el historiador árabe en El Quijote?', a:'Cide Hamete Benengeli. Según Cervantes, es quien escribe la historia de Don Quijote en árabe. Tomó los datos de un manuscrito que estaba en un archivo de un pueblo de la Mancha.'},
+  {cat:'tecnicas', q:'¿Cuál es el papel del morisco en El Quijote?', a:'Cervantes encuentra el manuscrito del historiador árabe y se lo hace traducir al castellano a un morisco.'},
+  {cat:'tecnicas', q:'¿Cuál es el papel de Cervantes como narrador?', a:'Es el narrador principal: cuenta lo que ha traducido el morisco y, además, realiza comentarios sobre los hechos, los personajes e incluso sobre los posibles errores del traductor o del historiador árabe.'},
+  {cat:'tecnicas', q:'¿Qué papel narrativo tienen los personajes de la novela?', a:'Muchos de ellos se encuentran en el camino con Don Quijote y le cuentan lo que les ha pasado o historias que han oído.'},
+  {cat:'tecnicas', q:'¿Por qué el diálogo es un gran hallazgo de Cervantes?', a:'Porque los protagonistas conversan entre aventura y aventura, y así podemos saber cómo son de verdad sin que nos influya la opinión del narrador.'},
+  {cat:'tecnicas', q:'¿Cómo se logra el humor en El Quijote?', a:'Parodiando los hechos de los caballeros andantes con los diálogos o con las situaciones que viven los personajes.'},
+  {cat:'tecnicas', q:'¿Cómo se logra el realismo en El Quijote?', a:'Con las diferentes versiones que dan los narradores y con los variados puntos de vista que dan los personajes. También al introducir personajes del Quijote de Avellaneda y al hacer que los personajes de la segunda parte conozcan a Don Quijote porque han leído la primera.'},
+
+  // === TEATRO BARROCO ===
+  {cat:'teatro', q:'¿Qué tipos de teatro había en el Barroco?', a:'Teatro religioso (autos, filosóficos y religiosos), teatro cortesano (representado en los palacios, como el de Juan del Encina) y la comedia nacional (en los corrales de comedias).'},
+  {cat:'teatro', q:'¿Cuál es la estructura de la comedia nacional? (los 7 elementos)', a:'1. Loa (presentación breve), 2. Primer acto, 3. Entremés (pieza breve y cómica), 4. Segundo acto, 5. Jácara (pieza poética o baile), 6. Tercer acto, 7. Mojiganga (baile final).'},
+  {cat:'teatro', q:'¿Qué es la Loa?', a:'Es la presentación breve al principio de la comedia.'},
+  {cat:'teatro', q:'¿Qué es un entremés?', a:'Una pieza breve y cómica que se representaba entre el primer y el segundo acto.'},
+  {cat:'teatro', q:'¿Qué es la jácara?', a:'Una pieza poética o un baile que iba entre el segundo y el tercer acto.'},
+  {cat:'teatro', q:'¿Qué es la mojiganga?', a:'El baile final, al terminar la comedia.'},
+  {cat:'teatro', q:'¿Qué hacía un "autor de comedias"?', a:'Compraba las obras al poeta, contrataba a los actores y actrices, decidía el vestuario y el reparto de papeles. Se hacía responsable de la obra que había pagado.'},
+  {cat:'teatro', q:'¿Cuándo vivió Lope de Vega y cuál es su obra teórica?', a:'Vivió entre 1562 y 1635. Su obra teórica es el discurso "El arte nuevo de hacer comedias en este tiempo" (1609).'},
+  {cat:'teatro', q:'¿Cuáles son las características de la nueva comedia de Lope de Vega?', a:'Objetivo: entretener. Mezcla de comedia y tragedia. Escrita en verso. Tres actos. Ruptura de las tres unidades (tiempo, espacio, acción).'},
+  {cat:'teatro', q:'¿Cuáles son los temas principales del teatro de Lope?', a:'El amor y el honor.'},
+  {cat:'teatro', q:'¿Quiénes son el galán y la dama?', a:'Jóvenes enamorados, nobles. Se retratan de forma positiva.'},
+  {cat:'teatro', q:'¿Quiénes son el gracioso y la criada?', a:'También están enamorados. Ella es la criada de la dama y él es el criado del galán.'},
+  {cat:'teatro', q:'¿Quién es el caballero en las obras de Lope?', a:'Un noble y figura autoritaria responsable de proteger la honra de la familia.'},
+  {cat:'teatro', q:'¿Quién es el poderoso?', a:'Un joven noble que busca conflictos.'},
+  {cat:'teatro', q:'¿Quién es el rey en el teatro de Lope?', a:'Una figura de autoridad que aparece al final y establece el equilibrio.'},
+  {cat:'teatro', q:'¿Quién es el villano?', a:'Un campesino rico que fundamenta su honor en su limpieza de sangre: es "cristiano viejo".'}
+];
+
+var state = { shuffled: true, currentDeck: [], currentIdx: 0, knownCount: 0, unknownCount: 0, unknownCards: [], flipped: false, selectedCat: null };
+function $(id) { return document.getElementById(id); }
+function shuffle(arr) { var a = arr.slice(); for (var i=a.length-1; i>0; i--) { var j = Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function getCardsForCategory(cat) { if (cat==='all') return cards.slice(); return cards.filter(function(c){ return c.cat===cat; }); }
+
+function renderHome() {
+  var html = '<div class="home-header"><div class="home-icon">📚</div><h1 class="home-title">Literatura Barroca</h1><p class="home-subtitle">'+cards.length+' tarjetas para estudiar</p></div>' +
+    '<p class="section-label">Orden</p>' +
+    '<div class="toggle-row"><button class="toggle-btn '+(state.shuffled?'active':'')+'" id="tg-shuffle">🔀 Aleatorio</button><button class="toggle-btn '+(!state.shuffled?'active':'')+'" id="tg-order">📋 Por orden</button></div>' +
+    '<p class="section-label">Elige qué estudiar</p><div class="cat-list">' +
+    '<button class="cat-btn all" data-cat="all"><div class="cat-icon">📋</div><div class="cat-info"><p class="cat-name">Todas</p><p class="cat-count">'+cards.length+' tarjetas</p></div><span class="cat-arrow">›</span></button>';
+  var keys = Object.keys(categories);
+  for (var i=0; i<keys.length; i++) {
+    var k = keys[i], cat = categories[k], count = cards.filter(function(c){ return c.cat===k; }).length;
+    html += '<button class="cat-btn" data-cat="'+k+'"><div class="cat-icon">'+cat.icon+'</div><div class="cat-info"><p class="cat-name">'+cat.name+'</p><p class="cat-count">'+count+' tarjetas</p></div><span class="cat-arrow">›</span></button>';
+  }
+  html += '</div>';
+  $('app').innerHTML = html;
+  $('tg-shuffle').addEventListener('click', function(){ state.shuffled=true; renderHome(); });
+  $('tg-order').addEventListener('click', function(){ state.shuffled=false; renderHome(); });
+  var btns = document.querySelectorAll('.cat-btn');
+  for (var i=0; i<btns.length; i++) (function(b){ b.addEventListener('click', function(){ startStudy(b.getAttribute('data-cat')); }); })(btns[i]);
+}
+
+function startStudy(cat) {
+  state.selectedCat = cat;
+  var deck = getCardsForCategory(cat);
+  if (state.shuffled) deck = shuffle(deck);
+  state.currentDeck = deck; state.currentIdx = 0; state.knownCount = 0; state.unknownCount = 0; state.unknownCards = []; state.flipped = false;
+  renderCard();
+}
+
+function startReviewUnknowns() {
+  if (state.unknownCards.length===0) return;
+  var deck = state.unknownCards.slice();
+  if (state.shuffled) deck = shuffle(deck);
+  state.currentDeck = deck; state.currentIdx = 0; state.knownCount = 0; state.unknownCount = 0; state.unknownCards = []; state.flipped = false;
+  renderCard();
+}
+
+function renderCard() {
+  state.flipped = false;
+  if (state.currentIdx >= state.currentDeck.length) { renderEnd(); return; }
+  var card = state.currentDeck[state.currentIdx], cat = categories[card.cat], total = state.currentDeck.length, pct = (state.currentIdx/total)*100;
+  var html = '<div class="study-header"><button class="back-btn" id="back-btn">← Inicio</button><span class="card-counter">'+(state.currentIdx+1)+' / '+total+'</span><span class="stats-row"><span class="stat-known">'+state.knownCount+' ✓</span> &middot; <span class="stat-unknown">'+state.unknownCount+' ✗</span></span></div>' +
+    '<div class="progress"><div class="progress-bar" style="width: '+pct+'%"></div></div>' +
+    '<div class="card-wrapper"><div class="flashcard" id="flashcard">' +
+      '<div class="card-face card-front"><span class="card-cat-tag">'+cat.icon+' '+cat.name+'</span><span class="card-side-label">Pregunta</span><p class="card-q">'+card.q+'</p><span class="tap-hint">Toca la tarjeta para ver la respuesta</span></div>' +
+      '<div class="card-face card-back"><span class="card-cat-tag">'+cat.icon+' '+cat.name+'</span><span class="card-side-label">Respuesta</span><p class="card-a">'+card.a+'</p></div>' +
+    '</div></div>' +
+    '<div id="action-area"><button class="flip-btn" id="flip-btn">Ver respuesta</button></div>';
+  $('app').innerHTML = html;
+  $('back-btn').addEventListener('click', function(){ if (confirm('¿Volver al inicio? Se perderá el progreso de esta sesión.')) renderHome(); });
+  $('flashcard').addEventListener('click', flipCard);
+  $('flip-btn').addEventListener('click', flipCard);
+  window.scrollTo(0,0);
+}
+
+function flipCard() {
+  if (state.flipped) return;
+  state.flipped = true;
+  $('flashcard').classList.add('flipped');
+  setTimeout(function(){
+    $('action-area').innerHTML = '<div class="rating-buttons"><button class="rate-btn rate-no" id="rate-no">✗ No la sabía</button><button class="rate-btn rate-yes" id="rate-yes">✓ La sabía</button></div>';
+    $('rate-no').addEventListener('click', function(){ rate(false); });
+    $('rate-yes').addEventListener('click', function(){ rate(true); });
+  }, 300);
+}
+
+function rate(known) {
+  if (known) state.knownCount++; else { state.unknownCount++; state.unknownCards.push(state.currentDeck[state.currentIdx]); }
+  state.currentIdx++;
+  renderCard();
+}
+
+function renderEnd() {
+  var total = state.knownCount + state.unknownCount, pct = total>0 ? Math.round(state.knownCount/total*100) : 0;
+  var icon, msg;
+  if (pct>=90) { icon='🏆'; msg='¡Excelente! Casi te lo sabes todo.'; }
+  else if (pct>=70) { icon='🥇'; msg='¡Muy bien, sigue así!'; }
+  else if (pct>=50) { icon='🥈'; msg='Vas por buen camino, repasa las difíciles.'; }
+  else { icon='📚'; msg='Necesitas más práctica, ¡ánimo!'; }
+  var html = '<div style="text-align:center; padding: 30px 16px;"><div class="end-icon">'+icon+'</div><h2 class="end-title">¡Terminado!</h2><p style="margin: 0 0 8px; color: #666; font-size: 14px;">'+msg+'</p>' +
+    '<div class="end-stats"><div class="end-stat known"><span class="end-stat-num">'+state.knownCount+'</span><span class="end-stat-label">Sabidas</span></div><div class="end-stat unknown"><span class="end-stat-num">'+state.unknownCount+'</span><span class="end-stat-label">Fallidas</span></div></div>' +
+    '<div class="end-actions">' +
+      (state.unknownCards.length>0 ? '<button class="end-btn primary" id="review-btn">🔄 Repasar las falladas ('+state.unknownCards.length+')</button>' : '') +
+      '<button class="end-btn '+(state.unknownCards.length>0?'secondary':'primary')+'" id="restart-btn">Volver a intentar</button>' +
+      '<button class="end-btn secondary" id="home-btn">Inicio</button>' +
+    '</div></div>';
+  $('app').innerHTML = html;
+  if (state.unknownCards.length>0) $('review-btn').addEventListener('click', startReviewUnknowns);
+  $('restart-btn').addEventListener('click', function(){ startStudy(state.selectedCat); });
+  $('home-btn').addEventListener('click', renderHome);
+}
+
+renderHome();
+</script>
+</body>
+</html>

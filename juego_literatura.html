@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Literatura Barroca - Juego</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #f5f4ef 0%, #e8e6df 100%); color: #1a1a1a; padding: 12px; line-height: 1.5; min-height: 100vh; -webkit-text-size-adjust: 100%; }
+.container { max-width: 720px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; }
+header h1 { font-size: 18px; font-weight: 700; margin: 0; color: #7a3b8f; }
+.q-counter { font-size: 12px; color: #666; margin: 2px 0 0; }
+.score-box { text-align: right; flex-shrink: 0; background: #f5f4ef; padding: 6px 14px; border-radius: 10px; }
+.score-label { font-size: 11px; color: #666; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+.score-value { font-size: 18px; font-weight: 700; color: #7a3b8f; }
+.progress { height: 6px; background: #efece5; border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, #7a3b8f, #b86bd1); width: 0%; transition: width 0.4s ease; }
+.mode-badge { display: inline-block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 10px; border-radius: 999px; background: #e8d5f1; color: #7a3b8f; margin-bottom: 10px; }
+.question-text { font-size: 17px; font-weight: 600; margin: 0 0 14px; text-align: center; }
+.instruction { font-size: 13px; color: #666; text-align: center; margin: 0 0 14px; }
+
+/* CLASSIFY MODE */
+.bucket-row { display: flex; gap: 10px; margin-bottom: 14px; }
+.bucket {
+  flex: 1; padding: 14px 10px; border-radius: 12px; text-align: center;
+  border: 2px solid; min-height: 70px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.bucket-a { background: #e8f1ff; border-color: #6ba3e0; color: #1a5594; }
+.bucket-b { background: #ffe8dc; border-color: #e0976b; color: #944b1a; }
+.bucket-icon { font-size: 22px; margin-bottom: 4px; }
+.bucket-name { font-size: 13px; font-weight: 700; line-height: 1.2; }
+.bucket-count { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+
+.item-card {
+  background: #ffffff; border: 2px solid #d6d3c9; border-radius: 12px;
+  padding: 16px; margin-bottom: 14px; font-size: 15px; font-weight: 500;
+  text-align: center; line-height: 1.4; min-height: 60px;
+  display: flex; align-items: center; justify-content: center;
+}
+.classify-buttons { display: flex; gap: 10px; }
+.classify-btn {
+  flex: 1; padding: 14px; font-family: inherit; font-size: 14px;
+  font-weight: 600; border: 2px solid; border-radius: 10px; cursor: pointer;
+  -webkit-appearance: none;
+}
+.classify-btn.btn-a { background: #e8f1ff; border-color: #6ba3e0; color: #1a5594; }
+.classify-btn.btn-a:active { background: #d0e3f9; }
+.classify-btn.btn-b { background: #ffe8dc; border-color: #e0976b; color: #944b1a; }
+.classify-btn.btn-b:active { background: #fbd6c0; }
+
+.item-flash-correct { animation: flashOk 0.5s; }
+.item-flash-wrong { animation: flashErr 0.5s; }
+@keyframes flashOk { 0%,100% { background: #ffffff; } 50% { background: #d9f3e6; border-color: #5dcaa5; } }
+@keyframes flashErr { 0%,100% { background: #ffffff; transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); background: #fbe3e3; border-color: #f09595; } }
+
+/* MEMORY/PAIRS MODE */
+.pairs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.pair-card {
+  background: #ffffff; border: 2px solid #d6d3c9; border-radius: 10px;
+  padding: 12px; font-size: 13px; font-weight: 500; text-align: center;
+  min-height: 60px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; line-height: 1.3; -webkit-appearance: none;
+  font-family: inherit; color: #1a1a1a;
+}
+.pair-card:active:not(:disabled) { background: #f5f4ef; }
+.pair-card.selected { background: #e8d5f1; border-color: #7a3b8f; color: #7a3b8f; }
+.pair-card.matched { background: #e1f5ee; border-color: #5dcaa5; color: #0f6e56; opacity: 0.7; pointer-events: none; }
+.pair-card.wrong-match { background: #fceaea !important; border-color: #f09595 !important; color: #a32d2d !important; }
+
+/* IDENTIFY MODE */
+.id-quote { background: #f5f4ef; border-left: 4px solid #7a3b8f; padding: 14px 16px; border-radius: 8px; margin-bottom: 14px; font-style: italic; font-size: 15px; line-height: 1.5; }
+.id-options { display: flex; flex-direction: column; gap: 8px; }
+.id-btn { font-family: inherit; font-size: 14px; padding: 13px; background: #ffffff; border: 1px solid #d6d3c9; border-radius: 10px; text-align: left; color: #1a1a1a; font-weight: 500; -webkit-appearance: none; cursor: pointer; }
+.id-btn:active:not(:disabled) { background: #f5f4ef; }
+.id-btn.correct { background: #e1f5ee !important; border-color: #5dcaa5 !important; color: #0f6e56 !important; font-weight: 600; }
+.id-btn.wrong { background: #fceaea !important; border-color: #f09595 !important; color: #a32d2d !important; }
+.id-btn.faded { opacity: 0.5; }
+
+.next-btn, .start-btn {
+  width: 100%; padding: 14px; background: #7a3b8f; color: #fff;
+  border: none; border-radius: 12px; font-family: inherit; font-size: 15px;
+  font-weight: 600; cursor: pointer; margin-top: 12px; -webkit-appearance: none;
+}
+.next-btn:active, .start-btn:active { background: #5a2670; }
+
+.feedback { margin-top: 14px; padding: 14px; border-radius: 10px; }
+.feedback.correct { background: #e1f5ee; border-left: 4px solid #0f6e56; }
+.feedback.wrong { background: #fceaea; border-left: 4px solid #a32d2d; }
+.feedback-label { font-weight: 700; margin: 0 0 6px; font-size: 14px; }
+.feedback.correct .feedback-label { color: #0f6e56; }
+.feedback.wrong .feedback-label { color: #a32d2d; }
+.feedback-text { margin: 0; font-size: 13px; color: #555; line-height: 1.55; }
+.feedback-ans { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+
+.start-screen, .end-screen { text-align: center; padding: 30px 16px; }
+.start-screen .icon, .end-screen .icon { font-size: 56px; margin-bottom: 8px; }
+.start-screen h2, .end-screen h2 { font-size: 24px; margin: 0 0 8px; font-weight: 700; color: #7a3b8f; }
+.intro { color: #555; margin: 0 0 16px; font-size: 14px; }
+.rules { background: #f5f4ef; padding: 14px; border-radius: 10px; margin: 0 0 20px; text-align: left; font-size: 13px; color: #444; }
+.rules ul { margin: 6px 0 0; padding-left: 20px; }
+.rules li { margin-bottom: 6px; }
+.final-score { font-size: 36px; font-weight: 700; color: #7a3b8f; margin: 8px 0; }
+.medal { font-size: 48px; margin-bottom: 8px; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="game-area">
+    <div class="start-screen">
+      <div class="icon">📖</div>
+      <h2>Literatura Barroca</h2>
+      <p class="intro">Juego interactivo: 8 rondas aleatorias.</p>
+      <div class="rules">
+        <strong>Modos de juego:</strong>
+        <ul>
+          <li><strong>🗂️ Clasificar:</strong> coloca cada elemento en su categoría (Caballero andante/Don Quijote, Primera/Segunda parte...)</li>
+          <li><strong>🔗 Emparejar:</strong> une autor con obra, personaje con descripción</li>
+          <li><strong>🔍 Identificar:</strong> reconoce de qué se trata por una descripción o cita</li>
+        </ul>
+        <p style="margin: 10px 0 0;"><em>Las preguntas cambian en cada partida.</em></p>
+      </div>
+      <button class="start-btn" onclick="startGame()">Empezar a jugar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ CONTENT POOLS ============
+
+// CLASSIFY rounds: 2 categories with items
+var classifyRounds = [
+  {
+    title: 'Caballero andante o Don Quijote',
+    catA: {name: 'Caballero andante', icon: '🛡️'},
+    catB: {name: 'Don Quijote', icon: '👴'},
+    items: [
+      {text:'Joven, fuerte, de la alta nobleza', cat:'A'},
+      {text:'Adulto, flacucho, hidalgo', cat:'B'},
+      {text:'Nombre sonoro relacionado con el agua', cat:'A'},
+      {text:'Nombre rudo', cat:'B'},
+      {text:'Lugares exóticos y época remota', cat:'A'},
+      {text:'Lugares conocidos, época cercana', cat:'B'},
+      {text:'Enamorado de una dama de alta nobleza', cat:'A'},
+      {text:'Enamorado de una campesina (Dulcinea)', cat:'B'},
+      {text:'Realiza hazañas históricas', cat:'A'},
+      {text:'Realiza hazañas pésimas', cat:'B'}
+    ]
+  },
+  {
+    title: 'Primera o Segunda parte del Quijote',
+    catA: {name: 'Primera parte (1605)', icon: '1️⃣'},
+    catB: {name: 'Segunda parte (1615)', icon: '2️⃣'},
+    items: [
+      {text:'Don Quijote transforma la realidad', cat:'A'},
+      {text:'Los demás personajes transforman la realidad', cat:'B'},
+      {text:'Va sin rumbo fijo', cat:'A'},
+      {text:'Va a lugares concretos', cat:'B'},
+      {text:'Busca aventuras', cat:'A'},
+      {text:'Le ofrecen aventuras', cat:'B'},
+      {text:'52 capítulos', cat:'A'},
+      {text:'74 capítulos', cat:'B'},
+      {text:'"El ingenioso hidalgo don Quijote..."', cat:'A'},
+      {text:'"El ingenioso caballero don Quijote..."', cat:'B'},
+      {text:'Don Quijote es activo', cat:'A'},
+      {text:'Don Quijote es pasivo', cat:'B'},
+      {text:'Prólogo dirigido a refutar a Avellaneda', cat:'B'},
+      {text:'Narra la primera y segunda salida', cat:'A'},
+      {text:'Narra la tercera salida', cat:'B'}
+    ]
+  },
+  {
+    title: 'Conceptismo o Culteranismo',
+    catA: {name: 'Conceptismo', icon: '💭'},
+    catB: {name: 'Culteranismo', icon: '🎨'},
+    items: [
+      {text:'Ingenio y crítica', cat:'A'},
+      {text:'Belleza y dificultad', cat:'B'},
+      {text:'Menos palabras, más significado', cat:'A'},
+      {text:'Quevedo', cat:'A'},
+      {text:'Góngora', cat:'B'}
+    ]
+  },
+  {
+    title: '¿Realidad o transformación del Quijote?',
+    catA: {name: 'Realidad', icon: '👁️'},
+    catB: {name: 'Visión de Quijote', icon: '🌟'},
+    items: [
+      {text:'Las ventas', cat:'A'},
+      {text:'El castillo', cat:'B'},
+      {text:'La hija del ventero', cat:'A'},
+      {text:'La hija del señor del castillo', cat:'B'},
+      {text:'Camisa de tejido basto', cat:'A'},
+      {text:'Camisa de tejido de seda', cat:'B'},
+      {text:'Pulseras de vidrio', cat:'A'},
+      {text:'Perlas orientales preciosas', cat:'B'},
+      {text:'Cabello que parecía tener crines', cat:'A'},
+      {text:'Hebras de finísimo oro de Arabia', cat:'B'},
+      {text:'Aliento que olía a fiambre', cat:'A'},
+      {text:'Olor suave y aromático', cat:'B'}
+    ]
+  },
+  {
+    title: '¿Característica del Renacimiento o del Barroco?',
+    catA: {name: 'Renacimiento', icon: '☀️'},
+    catB: {name: 'Barroco', icon: '🌑'},
+    items: [
+      {text:'Busca el equilibrio', cat:'A'},
+      {text:'Busca el desequilibrio y la distorsión', cat:'B'},
+      {text:'Antropocentrismo', cat:'A'},
+      {text:'Pesimismo y desconfianza', cat:'B'},
+      {text:'Contrarreforma y religiosidad intolerante', cat:'B'},
+      {text:'Exceso de figuras retóricas', cat:'B'}
+    ]
+  }
+];
+
+// MEMORY PAIRS rounds
+var pairsRounds = [
+  {
+    title: 'Empareja autor con corriente/obra',
+    pairs: [
+      {a:'Quevedo', b:'Conceptismo'},
+      {a:'Góngora', b:'Culteranismo'},
+      {a:'Calderón de la Barca', b:'La vida es sueño'},
+      {a:'Lope de Vega', b:'El arte nuevo de hacer comedias'},
+      {a:'Cervantes', b:'El Quijote'}
+    ]
+  },
+  {
+    title: 'Empareja personaje lopesco con su descripción',
+    pairs: [
+      {a:'El galán y la dama', b:'Jóvenes enamorados nobles'},
+      {a:'El gracioso y la criada', b:'Sirvientes enamorados'},
+      {a:'El caballero', b:'Protege la honra familiar'},
+      {a:'El villano', b:'Campesino rico, cristiano viejo'},
+      {a:'El rey', b:'Establece el equilibrio al final'}
+    ]
+  },
+  {
+    title: 'Empareja parte de la comedia con su función',
+    pairs: [
+      {a:'Loa', b:'Presentación breve'},
+      {a:'Entremés', b:'Pieza breve y cómica'},
+      {a:'Jácara', b:'Pieza poética o baile'},
+      {a:'Mojiganga', b:'Baile final'}
+    ]
+  },
+  {
+    title: 'Empareja narrador con su papel',
+    pairs: [
+      {a:'Cide Hamete Benengeli', b:'Historiador árabe'},
+      {a:'El morisco', b:'Traduce al castellano'},
+      {a:'Cervantes', b:'Narrador principal'},
+      {a:'Los personajes', b:'Cuentan sus historias en el camino'}
+    ]
+  },
+  {
+    title: 'Empareja obra de Cervantes con su género',
+    pairs: [
+      {a:'La Galatea', b:'Prosa'},
+      {a:'Novelas ejemplares', b:'Prosa'},
+      {a:'La destrucción de Numancia', b:'Teatro'},
+      {a:'Los celos', b:'Lírica'},
+      {a:'Persiles y Sigismunda', b:'Prosa'}
+    ]
+  }
+];
+
+// IDENTIFY rounds (multiple choice with descriptions)
+var identifyRounds = [
+  {q:'"Hidalgo culto y bueno que finge estar loco para huir de su vida aburrida"', options:['Sancho Panza','Don Quijote','Sansón Carrasco','Cide Hamete'], correct:1, explain:'Don Quijote finge estar loco porque quiere huir de su vida aburrida y vivir aventuras.'},
+  {q:'"Campesino pobre e ignorante, ocurrente y práctico, con gran sabiduría popular"', options:['Don Quijote','Sancho Panza','El cura','El barbero'], correct:1, explain:'Sancho Panza se convierte en el mejor amigo de Don Quijote y evoluciona de materialista a idealista.'},
+  {q:'"Vecino de Don Quijote que se hace pasar por caballero andante y lo derrota"', options:['El cura','Sansón Carrasco','El barbero','Cide Hamete'], correct:1, explain:'Sansón Carrasco lo derrota en duelo y le obliga a volver al pueblo, donde muere al poco tiempo.'},
+  {q:'"Historiador árabe inventado por Cervantes que escribe la historia en árabe"', options:['Cide Hamete Benengeli','Alonso de Avellaneda','El morisco','Calderón'], correct:0, explain:'Cide Hamete Benengeli toma los datos de un manuscrito que está en un archivo de un pueblo de la Mancha.'},
+  {q:'"Autor que firmó un Quijote falso para aprovecharse de la fama"', options:['Lope de Vega','Quevedo','Alonso Fernández de Avellaneda','Góngora'], correct:2, explain:'El Quijote apócrifo de Avellaneda disgustó mucho a Cervantes, que respondió en la segunda parte.'},
+  {q:'"Batalla en la que participó Cervantes y le dejó el brazo izquierdo manco"', options:['La batalla de Trafalgar','La batalla de Lepanto','La armada invencible','Las Navas de Tolosa'], correct:1, explain:'En la batalla de Lepanto Cervantes terminó con heridas en el pecho y el brazo izquierdo manco.'},
+  {q:'"Autor que revolucionó el teatro con el discurso de 1609"', options:['Calderón','Lope de Vega','Cervantes','Quevedo'], correct:1, explain:'Lope de Vega escribió "El arte nuevo de hacer comedias en este tiempo" en 1609.'},
+  {q:'"Tema barroco que expresa que el tiempo huye rápidamente"', options:['Carpe diem','Tempus fugit','Beatus ille','Locus amoenus'], correct:1, explain:'"Tempus fugit" (el tiempo huye) expresa la fugacidad de la vida, tema barroco por excelencia.'},
+  {q:'"Lugar donde se representaba la comedia nacional"', options:['Los palacios','Los corrales de comedias','Las iglesias','Las plazas mayores'], correct:1, explain:'La comedia nacional se representaba en los corrales de comedias, espacios al aire libre con un escenario.'},
+  {q:'"Estructura del Quijote en la que los hechos de la primera parte se repiten en la segunda pero invertidos"', options:['Estructura lineal','Estructura circular','Estructura paralela','Estructura fragmentaria'], correct:1, explain:'La estructura circular: en la primera Don Quijote es activo y Sancho prudente; en la segunda al revés.'},
+  {q:'"Aragón y Cataluña son las regiones donde transcurre..."', options:['La primera salida','La segunda salida','La tercera salida','Toda la novela'], correct:2, explain:'La tercera salida transcurre en Aragón y Cataluña, sobre todo en el palacio de unos duques aragoneses.'},
+  {q:'"Quien empezó a escribir el Quijote desde la cárcel"', options:['Quevedo','Cervantes','Lope','Góngora'], correct:1, explain:'Cervantes empezó a escribir El Quijote desde la cárcel.'},
+  {q:'"Característica barroca: lo bello/horroroso, lo cómico/trágico, lo claro/oscuro"', options:['El realismo','El pesimismo','Los contrastes y la exageración','El idealismo'], correct:2, explain:'Los contrastes y la exageración son una característica fundamental del Barroco.'},
+  {q:'"Género que mezcla tragedia y comedia, es popular en el Barroco"', options:['La novela picaresca','La comedia nacional','La lírica conceptista','El auto sacramental'], correct:1, explain:'La comedia nacional fue el género más popular del Barroco. Mezcla tragedia y comedia.'},
+  {q:'"Compraba las obras al poeta, contrataba actores y decidía el vestuario"', options:['El rey','El autor de comedias','El gracioso','El galán'], correct:1, explain:'El autor de comedias se hacía responsable de la obra que había pagado.'},
+  {q:'"Novela picaresca del Barroco escrita por Quevedo"', options:['La Galatea','El Lazarillo','El Buscón','El Quijote'], correct:2, explain:'"El Buscón" es la novela picaresca más famosa del Barroco, obra de Quevedo.'},
+  {q:'"Personaje del teatro lopesco que es campesino rico y cristiano viejo"', options:['El galán','El gracioso','El villano','El caballero'], correct:2, explain:'El villano fundamenta su honor en su limpieza de sangre: es "cristiano viejo".'}
+];
+
+// ============ STATE ============
+var roundsPerGame = 8;
+var currentRounds = [];
+var currentIdx = 0;
+var score = 0;
+var maxScore = 0;
+var answered = false;
+// For classify mode:
+var classifyItems = [], classifyIdx = 0, classifyCorrect = 0;
+// For pairs mode:
+var pairsState = null;
+
+function $(id) { return document.getElementById(id); }
+function shuffle(arr) { var a = arr.slice(); for (var i=a.length-1; i>0; i--) { var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+function pickRounds() {
+  var rounds = [];
+  // Mix the three modes
+  var shuffledClassify = shuffle(classifyRounds);
+  var shuffledPairs = shuffle(pairsRounds);
+  var shuffledIdentify = shuffle(identifyRounds);
+  // Target: 3 classify, 2 pairs, 3 identify (8 total)
+  for (var i=0; i<3 && i<shuffledClassify.length; i++) rounds.push({mode:'classify', data:shuffledClassify[i]});
+  for (var i=0; i<2 && i<shuffledPairs.length; i++) rounds.push({mode:'pairs', data:shuffledPairs[i]});
+  for (var i=0; i<3 && i<shuffledIdentify.length; i++) rounds.push({mode:'identify', data:shuffledIdentify[i]});
+  return shuffle(rounds);
+}
+
+function startGame() {
+  currentRounds = pickRounds();
+  currentIdx = 0;
+  score = 0;
+  maxScore = 0;
+  renderRound();
+}
+
+function renderRound() {
+  if (currentIdx >= currentRounds.length) { renderEnd(); return; }
+  answered = false;
+  var round = currentRounds[currentIdx];
+  if (round.mode === 'classify') renderClassify(round.data);
+  else if (round.mode === 'pairs') renderPairs(round.data);
+  else if (round.mode === 'identify') renderIdentify(round.data);
+}
+
+function renderHeader(modeLabel, modeIcon) {
+  return '<header>' +
+    '<div><h1>Literatura Barroca</h1><p class="q-counter">Ronda ' + (currentIdx + 1) + ' / ' + currentRounds.length + '</p></div>' +
+    '<div class="score-box"><span class="score-label">Puntos</span><span class="score-value">' + score + '</span></div>' +
+  '</header>' +
+  '<div class="progress"><div class="progress-bar" style="width: ' + (currentIdx / currentRounds.length * 100) + '%"></div></div>' +
+  '<div style="text-align: center;"><span class="mode-badge">' + modeIcon + ' ' + modeLabel + '</span></div>';
+}
+
+// ====== CLASSIFY MODE ======
+function renderClassify(data) {
+  // Take 4-5 items random
+  var items = shuffle(data.items);
+  var n = Math.min(5, items.length);
+  classifyItems = items.slice(0, n);
+  classifyIdx = 0;
+  classifyCorrect = 0;
+
+  var html = renderHeader('Clasificar', '🗂️') +
+    '<p class="question-text">' + data.title + '</p>' +
+    '<p class="instruction">Elige a qué categoría pertenece cada elemento</p>' +
+    '<div class="bucket-row">' +
+      '<div class="bucket bucket-a"><span class="bucket-icon">' + data.catA.icon + '</span><span class="bucket-name">' + data.catA.name + '</span></div>' +
+      '<div class="bucket bucket-b"><span class="bucket-icon">' + data.catB.icon + '</span><span class="bucket-name">' + data.catB.name + '</span></div>' +
+    '</div>' +
+    '<div id="classify-area"></div>';
+  $('game-area').innerHTML = html;
+  showClassifyItem(data);
+  window.scrollTo(0,0);
+}
+
+function showClassifyItem(data) {
+  if (classifyIdx >= classifyItems.length) {
+    // Score this round
+    var earned = classifyCorrect;
+    var maxThisRound = classifyItems.length;
+    score += earned;
+    maxScore += maxThisRound;
+    $('classify-area').innerHTML = '<div class="feedback ' + (earned === maxThisRound ? 'correct' : (earned >= maxThisRound/2 ? 'correct' : 'wrong')) + '">' +
+      '<p class="feedback-label">' + (earned === maxThisRound ? '✓ ¡Perfecto!' : (earned >= maxThisRound/2 ? '✓ Bien' : '✗ Repasa esto')) + '</p>' +
+      '<p class="feedback-text">Has clasificado correctamente ' + earned + ' de ' + maxThisRound + ' elementos.</p>' +
+    '</div>' +
+    '<button class="next-btn" id="next-btn">' + (currentIdx === currentRounds.length - 1 ? 'Ver resultados →' : 'Siguiente ronda →') + '</button>';
+    $('next-btn').addEventListener('click', nextRound);
+    return;
+  }
+  var item = classifyItems[classifyIdx];
+  var html = '<div class="item-card" id="current-item">' + item.text + '</div>' +
+    '<div class="classify-buttons">' +
+      '<button class="classify-btn btn-a" id="btn-a">' + data.catA.icon + ' ' + data.catA.name + '</button>' +
+      '<button class="classify-btn btn-b" id="btn-b">' + data.catB.icon + ' ' + data.catB.name + '</button>' +
+    '</div>' +
+    '<p style="text-align: center; font-size: 12px; color: #888; margin: 10px 0 0;">Elemento ' + (classifyIdx+1) + ' de ' + classifyItems.length + '</p>';
+  $('classify-area').innerHTML = html;
+  $('btn-a').addEventListener('click', function(){ handleClassify('A', data); });
+  $('btn-b').addEventListener('click', function(){ handleClassify('B', data); });
+}
+
+function handleClassify(picked, data) {
+  var item = classifyItems[classifyIdx];
+  var correct = picked === item.cat;
+  if (correct) classifyCorrect++;
+  var itemEl = $('current-item');
+  itemEl.classList.add(correct ? 'item-flash-correct' : 'item-flash-wrong');
+  $('btn-a').disabled = true; $('btn-b').disabled = true;
+  setTimeout(function(){
+    classifyIdx++;
+    showClassifyItem(data);
+  }, 600);
+}
+
+// ====== PAIRS MODE ======
+function renderPairs(data) {
+  // Build cards: each pair becomes two cards
+  var cards = [];
+  var pairId = 0;
+  for (var i=0; i<data.pairs.length; i++) {
+    cards.push({text: data.pairs[i].a, pairId: pairId, side: 'a'});
+    cards.push({text: data.pairs[i].b, pairId: pairId, side: 'b'});
+    pairId++;
+  }
+  cards = shuffle(cards);
+
+  pairsState = {
+    cards: cards,
+    selected: null,
+    matched: 0,
+    totalPairs: data.pairs.length,
+    attempts: 0,
+    data: data
+  };
+
+  var html = renderHeader('Emparejar', '🔗') +
+    '<p class="question-text">' + data.title + '</p>' +
+    '<p class="instruction">Toca dos tarjetas que se correspondan</p>' +
+    '<div class="pairs-grid" id="pairs-grid"></div>' +
+    '<div id="pairs-feedback"></div>';
+  $('game-area').innerHTML = html;
+  renderPairsGrid();
+  window.scrollTo(0,0);
+}
+
+function renderPairsGrid() {
+  var grid = $('pairs-grid');
+  grid.innerHTML = '';
+  for (var i=0; i<pairsState.cards.length; i++) {
+    (function(idx){
+      var c = pairsState.cards[idx];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pair-card' + (c.matched ? ' matched' : '') + (pairsState.selected === idx ? ' selected' : '');
+      btn.textContent = c.text;
+      btn.setAttribute('data-idx', idx);
+      if (!c.matched) {
+        btn.addEventListener('click', function(){ handlePairClick(idx); });
+      }
+      grid.appendChild(btn);
+    })(i);
+  }
+}
+
+function handlePairClick(idx) {
+  var c = pairsState.cards[idx];
+  if (c.matched) return;
+  if (pairsState.selected === idx) {
+    pairsState.selected = null;
+    renderPairsGrid();
+    return;
+  }
+  if (pairsState.selected === null) {
+    pairsState.selected = idx;
+    renderPairsGrid();
+    return;
+  }
+  // Second selection
+  var first = pairsState.cards[pairsState.selected];
+  var second = pairsState.cards[idx];
+  pairsState.attempts++;
+
+  if (first.pairId === second.pairId) {
+    // Match!
+    first.matched = true;
+    second.matched = true;
+    pairsState.matched++;
+    pairsState.selected = null;
+    renderPairsGrid();
+
+    if (pairsState.matched === pairsState.totalPairs) {
+      // Game ended
+      var earned = pairsState.attempts <= pairsState.totalPairs + 1 ? pairsState.totalPairs :
+                   pairsState.attempts <= pairsState.totalPairs + 3 ? Math.ceil(pairsState.totalPairs * 0.7) :
+                   Math.ceil(pairsState.totalPairs * 0.5);
+      score += earned;
+      maxScore += pairsState.totalPairs;
+      var msg = '';
+      if (pairsState.attempts === pairsState.totalPairs) msg = '¡Perfecto! Sin fallos.';
+      else if (pairsState.attempts <= pairsState.totalPairs + 2) msg = '¡Muy bien! Pocos intentos.';
+      else msg = 'Conseguido, aunque con varios intentos.';
+
+      $('pairs-feedback').innerHTML = '<div class="feedback correct">' +
+        '<p class="feedback-label">✓ ¡Todas emparejadas!</p>' +
+        '<p class="feedback-text">' + msg + ' (' + pairsState.attempts + ' intentos para ' + pairsState.totalPairs + ' parejas)</p>' +
+      '</div>' +
+      '<button class="next-btn" id="next-btn">' + (currentIdx === currentRounds.length - 1 ? 'Ver resultados →' : 'Siguiente ronda →') + '</button>';
+      $('next-btn').addEventListener('click', nextRound);
+    }
+  } else {
+    // Wrong - flash red
+    var firstIdx = pairsState.selected;
+    pairsState.selected = null;
+    var btns = document.querySelectorAll('#pairs-grid .pair-card');
+    if (btns[firstIdx]) btns[firstIdx].classList.add('wrong-match');
+    if (btns[idx]) btns[idx].classList.add('wrong-match');
+    setTimeout(function(){
+      renderPairsGrid();
+    }, 700);
+  }
+}
+
+// ====== IDENTIFY MODE ======
+function renderIdentify(data) {
+  var html = renderHeader('Identificar', '🔍') +
+    '<p class="question-text">¿De qué/quién se trata?</p>' +
+    '<div class="id-quote">' + data.q + '</div>' +
+    '<div class="id-options" id="id-options">';
+  for (var i=0; i<data.options.length; i++) {
+    html += '<button class="id-btn" id="id-opt-' + i + '" data-idx="' + i + '">' + data.options[i] + '</button>';
+  }
+  html += '</div><div id="id-feedback"></div>';
+  $('game-area').innerHTML = html;
+  var btns = document.querySelectorAll('#id-options .id-btn');
+  for (var i=0; i<btns.length; i++) {
+    (function(b){
+      b.addEventListener('click', function(){ handleIdentify(parseInt(b.getAttribute('data-idx')), data); });
+    })(btns[i]);
+  }
+  window.scrollTo(0,0);
+}
+
+function handleIdentify(idx, data) {
+  if (answered) return;
+  answered = true;
+  var correct = idx === data.correct;
+  var btns = document.querySelectorAll('#id-options .id-btn');
+  for (var i=0; i<btns.length; i++) {
+    btns[i].disabled = true;
+    if (i === data.correct) btns[i].classList.add('correct');
+    else if (i === idx && !correct) btns[i].classList.add('wrong');
+    else btns[i].classList.add('faded');
+  }
+  if (correct) score++;
+  maxScore++;
+  var html = '<div class="feedback ' + (correct ? 'correct' : 'wrong') + '">' +
+    '<p class="feedback-label">' + (correct ? '✓ ¡Correcto!' : '✗ Incorrecto') + '</p>';
+  if (!correct) html += '<p class="feedback-ans">Respuesta: ' + data.options[data.correct] + '</p>';
+  html += '<p class="feedback-text">' + data.explain + '</p></div>' +
+    '<button class="next-btn" id="next-btn">' + (currentIdx === currentRounds.length - 1 ? 'Ver resultados →' : 'Siguiente ronda →') + '</button>';
+  $('id-feedback').innerHTML = html;
+  $('next-btn').addEventListener('click', nextRound);
+}
+
+function nextRound() {
+  currentIdx++;
+  renderRound();
+}
+
+function renderEnd() {
+  var pct = maxScore > 0 ? score / maxScore : 0;
+  var medal, msg;
+  if (pct >= 0.9) { medal = '🏆'; msg = '¡Excelente! Casi perfecto.'; }
+  else if (pct >= 0.7) { medal = '🥇'; msg = '¡Muy bien! Dominas el tema.'; }
+  else if (pct >= 0.5) { medal = '🥈'; msg = 'Bien, ¡sigue practicando!'; }
+  else { medal = '📚'; msg = 'Repasa los apuntes y vuelve a intentarlo.'; }
+
+  var html = '<div class="end-screen">' +
+    '<div class="medal">' + medal + '</div>' +
+    '<h2>¡Juego terminado!</h2>' +
+    '<p class="final-score">' + score + ' / ' + maxScore + '</p>' +
+    '<p class="intro">' + msg + '</p>' +
+    '<button class="start-btn" onclick="startGame()">Jugar otra vez (nuevas preguntas)</button>' +
+  '</div>';
+  $('game-area').innerHTML = html;
+}
+</script>
+</body>
+</html>
